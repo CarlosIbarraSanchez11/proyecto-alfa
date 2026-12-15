@@ -71,7 +71,7 @@ jobs:
 
       - name: Ejecutar pruebas Selenium (Headless)
         working-directory: ./backend
-        run: ./mvnw test -Dtest=LoginSeleniumTest -Dheadless=true
+        run: ./mvnw test -Dtest=*SeleniumTest -Dheadless=true
 
       - name: Subir reporte Surefire como evidencia
         if: always()
