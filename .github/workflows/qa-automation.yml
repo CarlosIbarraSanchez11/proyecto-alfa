@@ -1,4 +1,4 @@
-name: Smoke UI Tests (Selenium)
+name: QA Automation Suite (Selenium + Playwright)
 
 on:
   push:
@@ -79,3 +79,18 @@ jobs:
         with:
           name: reporte-selenium-surefire
           path: backend/target/surefire-reports/
+
+      - name: Instalar Chromium de Playwright
+        working-directory: ./frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas E2E Playwright
+        working-directory: ./frontend
+        run: npx playwright test --project=chromium
+
+      - name: Subir reporte HTML de Playwright como evidencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-playwright-html
+          path: frontend/playwright-report/
