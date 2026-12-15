@@ -96,6 +96,14 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- API tests: Karate DSL (groupId io.karatelabs desde 1.5.x; Java 21 compatible) -->
+        <dependency>
+            <groupId>io.karatelabs</groupId>
+            <artifactId>karate-junit5</artifactId>
+            <version>1.5.2</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Allure Report (JUnit 5) -->
         <dependency>
             <groupId>io.qameta.allure</groupId>
@@ -120,6 +128,7 @@
                          a secas; se ejecutan explícitamente con -Dtest=LoginSeleniumTest -->
                     <excludes>
                         <exclude>**/ui/**</exclude>
+                        <exclude>**/api/**</exclude>
                     </excludes>
                     <!-- AspectJ weaver: necesario para @Step/@Attachment de Allure -->
                     <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>

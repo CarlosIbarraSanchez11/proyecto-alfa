@@ -10,11 +10,17 @@ Plataforma web para administrar un negocio de reventa de cuentas y perfiles de s
 |------|-------------|
 | Backend | Java 21, Spring Boot 3.4, Spring Data JPA / Hibernate, Spring Security (JWT), MySQL 8 |
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons, Axios |
-| QA | Selenium WebDriver + JUnit 5 (Java), Playwright (TypeScript), GitHub Actions |
+| QA | Karate DSL (API), Selenium WebDriver + JUnit 5 (Java), Playwright (TypeScript), GitHub Actions |
 
-El proyecto incluye una estrategia de pruebas E2E de **doble stack** que valida el mismo frontend desde dos herramientas y se ejecuta automáticamente en CI.
+El proyecto incluye una estrategia de pruebas E2E de **doble stack** que valida el mismo frontend desde dos herramientas, complementada con una suite de **API con Karate DSL**; todo se ejecuta automáticamente en CI.
 
 ## Arquitectura de Pruebas (QA Strategy)
+
+### Karate DSL (API REST)
+- Suite `features/api-streaming.feature` ejecutada por el runner JUnit 5 `StreamingApiKarateTest` directamente contra `http://localhost:8080` (configurable con `-Dkarate.baseUrl`).
+- **4 escenarios:** login fallido (401/403), login exitoso con extracción del JWT, flujo CRUD de cliente autenticado y un ciclo **Create / Read / Update / Delete** completo con **validación de contrato JSON** mediante `#number`, `#string` y `#regex` (teléfono `^519\d{8}$` y correo).
+- Datos únicos por `System.currentTimeMillis()` y limpieza al final (`DELETE`), sin dejar registros en MySQL.
+- Reporte HTML en `backend/target/karate-reports/karate-summary.html`.
 
 ### Selenium WebDriver + JUnit 5 (Java)
 - **Page Object Model:** `pages/` encapsula selectores e interacciones; `tests/` solo contiene escenarios y aserciones.
@@ -36,9 +42,10 @@ Las pruebas de `com.streaming.ui` están excluidas de `mvn test` a secas en `pom
 ### CI/CD en GitHub Actions (`qa-automation.yml`)
 1. Provisiona **MySQL 8** como service container (`db_streaming_java`).
 2. Levanta el **backend Spring Boot** y el **frontend React** en Ubuntu, esperando a que respondan.
-3. Ejecuta Selenium en headless: `./mvnw test -Dtest=*SeleniumTest -Dheadless=true`.
-4. Ejecuta Playwright: `npx playwright test --project=chromium`.
-5. Publica las evidencias como **Artifacts**: `reporte-selenium-surefire` y `reporte-playwright-html`.
+3. Con el backend arriba, ejecuta la suite de API: `./mvnw test -Dtest=StreamingApiKarateTest`.
+4. Ejecuta Selenium en headless: `./mvnw test -Dtest=*SeleniumTest -Dheadless=true`.
+5. Ejecuta Playwright: `npx playwright test --project=chromium`.
+6. Publica las evidencias como **Artifacts**: `reporte-karate-api-html`, `reporte-selenium-surefire` y `reporte-playwright-html`.
 
 Se dispara en `push` y `pull_request` hacia `main`.
 
@@ -60,7 +67,11 @@ proyecto-alfa/
 │       │   ├── exception/
 │       │   ├── repository/
 │       │   └── service/
+│       ├── test/resources/
+│       │   ├── karate-config.js
+│       │   └── features/api-streaming.feature
 │       └── test/java/com/streaming/
+│           ├── api/                          # Karate: StreamingApiKarateTest.java
 │           ├── service/                      # Pruebas unitarias
 │           ├── e2e/                          # E2E con reporte Allure (Selenium y Playwright Java)
 │           └── ui/                           # Suite Selenium + POM
@@ -102,7 +113,15 @@ npm install
 npm run dev
 ```
 
-### 3. Pruebas Selenium (Java)
+### 3. Pruebas de API (Karate)
+Con el backend levantado:
+```powershell
+cd backend
+.\mvnw.cmd test -Dtest=StreamingApiKarateTest
+```
+Reporte: `backend/target/karate-reports/karate-summary.html`
+
+### 4. Pruebas Selenium (Java)
 Con backend y frontend levantados:
 ```powershell
 cd backend
@@ -110,7 +129,7 @@ cd backend
 .\mvnw.cmd test -Dtest=*SeleniumTest -Dheadless=true   # sin ventana
 ```
 
-### 4. Pruebas Playwright (TypeScript)
+### 5. Pruebas Playwright (TypeScript)
 ```powershell
 cd frontend
 npx playwright install chromium        # solo la primera vez

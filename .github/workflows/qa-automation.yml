@@ -1,4 +1,4 @@
-name: QA Automation Suite (Selenium + Playwright)
+name: QA Automation Suite (Karate API + Selenium + Playwright)
 
 on:
   push:
@@ -55,6 +55,17 @@ jobs:
             fi
             sleep 2
           done
+
+      - name: Ejecutar pruebas de API (Karate)
+        working-directory: ./backend
+        run: ./mvnw test -Dtest=StreamingApiKarateTest
+
+      - name: Subir reporte Karate como evidencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-karate-api-html
+          path: backend/target/karate-reports/
 
       - name: Levantar Frontend React
         working-directory: ./frontend
