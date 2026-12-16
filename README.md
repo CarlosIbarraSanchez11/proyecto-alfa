@@ -18,7 +18,9 @@ El proyecto incluye una estrategia de pruebas E2E de **doble stack** que valida 
 
 ### Karate DSL (API REST)
 - Suite `features/api-streaming.feature` ejecutada por el runner JUnit 5 `StreamingApiKarateTest` directamente contra `http://localhost:8080` (configurable con `-Dkarate.baseUrl`).
-- **4 escenarios:** login fallido (401/403), login exitoso con extracción del JWT, flujo CRUD de cliente autenticado y un ciclo **Create / Read / Update / Delete** completo con **validación de contrato JSON** mediante `#number`, `#string` y `#regex` (teléfono `^519\d{8}$` y correo).
+- **8 escenarios:**
+  - **4 positivos/CRUD con contratos JSON:** login fallido (401/403), login exitoso con extracción del JWT, flujo CRUD de cliente autenticado y un ciclo **Create / Read / Update / Delete** completo con validación mediante `#number`, `#string` y `#regex` (teléfono `^519\d{8}$` y correo).
+  - **4 negativos de seguridad y validación:** acceso sin token (401/403), token JWT inválido (401/403), creación sin el campo obligatorio `name` (400, sin persistir) y eliminación de un cliente inexistente (404).
 - Datos únicos por `System.currentTimeMillis()` y limpieza al final (`DELETE`), sin dejar registros en MySQL.
 - Reporte HTML en `backend/target/karate-reports/karate-summary.html`.
 

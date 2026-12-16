@@ -152,3 +152,65 @@ Feature: API REST de Streaming (autenticación y clientes)
     Then status 200
     * def remaining = karate.filter(response, function(c){ return c.id == clientId })
     * match remaining == '#[0]'
+
+  # ===================== Casos negativos y borde =====================
+
+  Scenario: Acceso no autorizado sin token JWT es rechazado
+    Given path 'api', 'clients'
+    When method get
+    Then match [401, 403] contains responseStatus
+
+  Scenario: Token JWT inválido o manipulado es rechazado
+    Given path 'api', 'clients'
+    And header Authorization = 'Bearer token.falso.invalido'
+    When method get
+    Then match [401, 403] contains responseStatus
+
+  Scenario: Crear cliente sin el campo obligatorio name devuelve 400 y no persiste
+    Given path 'api', 'auth', 'login'
+    And request { username: 'admin', password: 'admin123' }
+    When method post
+    Then status 200
+    * def authToken = response.token
+    * def stamp = java.lang.System.currentTimeMillis()
+    * def phone = 'invalido-' + stamp
+
+    # ClientRequest.name es @NotBlank y el controlador usa @Valid
+    Given path 'api', 'clients'
+    And header Authorization = 'Bearer ' + authToken
+    And request { phone: '#(phone)', notes: 'No debe persistirse' }
+    When method post
+    Then status 400
+    And match response.status == 400
+    And match response.details == { name: 'El nombre del cliente es obligatorio' }
+
+    # Confirmar que no se creó el registro
+    Given path 'api', 'clients'
+    And header Authorization = 'Bearer ' + authToken
+    When method get
+    Then status 200
+    * def created = karate.filter(response, function(c){ return c.phone == phone })
+    * match created == '#[0]'
+
+  Scenario: Eliminar un cliente inexistente devuelve 404
+    Given path 'api', 'auth', 'login'
+    And request { username: 'admin', password: 'admin123' }
+    When method post
+    Then status 200
+    * def authToken = response.token
+
+    # ClientController no expone GET /{id}; DELETE lanza ResourceNotFoundException -> 404
+    Given path 'api', 'clients', 99999999
+    And header Authorization = 'Bearer ' + authToken
+    When method delete
+    Then status 404
+    And match response ==
+      """
+      {
+        status: 404,
+        error: 'Not Found',
+        message: 'Cliente no encontrado: 99999999',
+        timestamp: '#string',
+        details: '##null'
+      }
+      """
